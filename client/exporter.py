@@ -54,14 +54,24 @@ SAFARI_CONTAINER_BASE = Path.home() / "Library/Containers/com.apple.Safari/Data/
 def discover_safari_profiles() -> dict[str, Path]:
     """Find all Safari profile History.db files in the containerized path."""
     profiles = {}
-    if not SAFARI_CONTAINER_BASE.exists():
+    try:
+        if not SAFARI_CONTAINER_BASE.exists():
+            return profiles
+        profile_dirs = list(SAFARI_CONTAINER_BASE.iterdir())
+    except OSError as error:
+        # Safari's container may be visible but unreadable when launchd lacks
+        # Full Disk Access. Main Safari and other browsers should still export.
+        print(f"Skipping Safari profile discovery: {error}")
         return profiles
-    for profile_dir in SAFARI_CONTAINER_BASE.iterdir():
-        if profile_dir.is_dir():
-            history_db = profile_dir / "History.db"
-            if history_db.exists():
-                profile_name = profile_dir.name[:8]  # Short UUID prefix
-                profiles[f"safari-profile-{profile_name}"] = history_db
+    for profile_dir in profile_dirs:
+        try:
+            if profile_dir.is_dir():
+                history_db = profile_dir / "History.db"
+                if history_db.exists():
+                    profile_name = profile_dir.name[:8]  # Short UUID prefix
+                    profiles[f"safari-profile-{profile_name}"] = history_db
+        except OSError as error:
+            print(f"Skipping inaccessible Safari profile {profile_dir.name}: {error}")
     return profiles
 
 # Timestamp conversion constants

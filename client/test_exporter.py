@@ -8,6 +8,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import exporter
 
 
+class SafariDiscoveryTests(unittest.TestCase):
+    @patch.object(Path, "iterdir", side_effect=PermissionError("not permitted"))
+    @patch.object(Path, "exists", return_value=True)
+    def test_inaccessible_profiles_are_skipped(self, _exists, _iterdir):
+        self.assertEqual(exporter.discover_safari_profiles(), {})
+
+
 class ReceiverConfigurationTests(unittest.TestCase):
     def test_legacy_webhook_config_becomes_one_receiver(self):
         config = {
