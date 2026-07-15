@@ -1,0 +1,9 @@
+{
+  "sources": {
+    "browser_history": {
+      "secret": "replace-with-a-long-random-secret",
+      "allowed_ips": null,
+      "rate_limit": "60/minute"
+    }
+  }
+}
