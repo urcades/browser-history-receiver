@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import hmac
 import json
+import math
 import os
 import shutil
 import sqlite3
@@ -164,6 +165,13 @@ def webkit_to_unix(webkit_timestamp: int) -> float:
 def coredata_to_unix(coredata_timestamp: float) -> float:
     """Convert Core Data timestamp (seconds since 2001) to Unix timestamp."""
     return coredata_timestamp + COREDATA_EPOCH_OFFSET
+
+
+def next_browser_cursor(browser: str, latest_timestamp: float) -> float:
+    """Return a cursor strictly beyond Safari's lossy float conversion boundary."""
+    if browser == "safari" or browser.startswith("safari-profile-"):
+        return math.nextafter(latest_timestamp, math.inf)
+    return latest_timestamp
 
 
 def copy_locked_db(db_path: Path) -> Optional[Path]:
@@ -471,7 +479,7 @@ def export_history(config: dict, state: dict) -> dict:
         if visits:
             # Track the latest timestamp for this browser
             latest = max(v["unix_timestamp"] for v in visits)
-            new_last_timestamps[browser] = latest
+            new_last_timestamps[browser] = next_browser_cursor(browser, latest)
         else:
             new_last_timestamps[browser] = since
 

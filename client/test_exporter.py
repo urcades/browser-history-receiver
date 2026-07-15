@@ -14,6 +14,18 @@ class SafariDiscoveryTests(unittest.TestCase):
     def test_inaccessible_profiles_are_skipped(self, _exists, _iterdir):
         self.assertEqual(exporter.discover_safari_profiles(), {})
 
+    def test_safari_cursor_advances_past_float_round_trip_boundary(self):
+        timestamp = 1_784_058_367.7195039
+
+        cursor = exporter.next_browser_cursor("safari-profile-example", timestamp)
+
+        self.assertGreater(cursor, timestamp)
+        self.assertGreater(
+            cursor - exporter.COREDATA_EPOCH_OFFSET,
+            timestamp - exporter.COREDATA_EPOCH_OFFSET,
+        )
+        self.assertEqual(exporter.next_browser_cursor("dia", timestamp), timestamp)
+
 
 class ReceiverConfigurationTests(unittest.TestCase):
     def test_legacy_webhook_config_becomes_one_receiver(self):
